@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castle Aldmere 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: storybook, quiet, a little magical
+   IDEA: a toy castle diorama on a turntable you can spin and light
+   PICTURE: full-bleed 3D scene: island keep, moat, towers, waving flags, torchlit gate
+   COLOUR and TYPE: sky-led palette, slate-blue roofs, crimson flags; Cinzel titles + Inter controls
+   LAYOUT: scene fills screen, title top-left, one control dock bottom-centre */
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2a4a}
+body{font:16px/1.5 Inter,system-ui,sans-serif;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.drag{cursor:grabbing}
+.title{position:fixed;top:clamp(16px,3vw,32px);left:clamp(16px,3vw,36px);pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+h1{font:700 clamp(30px,5vw,48px)/1.05 Cinzel,Georgia,serif;margin:0;letter-spacing:.01em;text-wrap:balance}
+.title p{margin:6px 0 0;font-size:14px;opacity:.9}
+.dock{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:10px;border-radius:18px;background:rgba(12,18,34,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.3);width:max-content;max-width:calc(100vw - 24px)}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:12px;padding:3px}
+button{font:500 15px Inter,system-ui,sans-serif;color:#fff;background:transparent;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(255,255,255,.1)}
+button:focus-visible{outline:2px solid #ffcf7a;outline-offset:2px}
+.seg button[aria-pressed=true]{background:#fff;color:#14203d}
+.tog{background:rgba(255,255,255,.08)}
+.tog[aria-pressed=true]{background:#c62f2f}
+@media(max-width:600px){button{padding:0 12px;font-size:14px}.dock{gap:6px;padding:8px}}
+.err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Interactive 3D castle. Drag to orbit, scroll or pinch to zoom."></canvas>
+<div class="title">
+  <h1>Castle Aldmere</h1>
+  <p>Drag to orbit · scroll or pinch to zoom</p>
+</div>
+<div class="dock" role="toolbar" aria-label="Scene controls">
+  <div class="seg" role="group" aria-label="Time of day">
+    <button id="t-day" aria-pressed="false">Day</button>
+    <button id="t-dusk" aria-pressed="true">Dusk</button>
+    <button id="t-night" aria-pressed="false">Night</button>
+  </div>
+  <button id="bridge" class="tog" aria-pressed="false">Raise bridge</button>
+  <button id="spin" class="tog" aria-pressed="true">Spin</button>
+</div>
+<div class="err" id="err">The 3D view needs WebGL, which this browser didn't provide.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T = window.THREE;
+const cv = document.getElementById('c');
+let R;
+try { R = new T.WebGLRenderer({canvas: cv, antialias: true}); } catch (e) { R = null; }
+if (!T || !R) { document.getElementById('err').style.display = 'grid'; }
+else {
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+
+const S = new T.Scene();
+S.fog = new T.Fog(0xe0957a, 90, 320);
+const cam = new T.PerspectiveCamera(45, 1, 0.5, 1200);
+
+/* ---------- seeded random so trees stay put ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/* ---------- stone texture ---------- */
+function stoneTex(base, var_) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#6f685c'; g.fillRect(0, 0, 256, 256);
+  const rows = 8, bh = 256 / rows;
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * 24;
+    for (let x = -48 + off; x < 256; x += 48) {
+      const l = base + (rnd() - .5) * var_;
+      g.fillStyle = `hsl(38,${8 + rnd() * 8}%,${l}%)`;
+      g.fillRect(x + 2, r * bh + 2, 44, bh - 4);
+    }
+  }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding;
+  return t;
+}
+const stoneMap = stoneTex(68, 14);
+const mat = {
+  stone: new T.MeshStandardMaterial({map: stoneMap, color: 0xd8d0c0, roughness: .92}),
+  stoneDark: new T.MeshStandardMaterial({map: stoneMap, color: 0xa39a8a, roughness: .95}),
+  roof: new T.MeshStandardMaterial({color: 0x2f4270, roughness: .6}),
+  flag: new T.MeshStandardMaterial({color: 0xc62f2f, roughness: .7, side: T.DoubleSide}),
+  wood: new T.MeshStandardMaterial({color: 0x6b4a2b, roughness: .85}),
+  iron: new T.MeshStandardMaterial({color: 0x2a2a2e, roughness: .5, metalness: .6}),
+  grass: new T.MeshStandardMaterial({color: 0x557a37, roughness: 1}),
+  dirt: new T.MeshStandardMaterial({color: 0x8c7a58, roughness: 1}),
+  bank: new T.MeshStandardMaterial({color: 0x5e5142, roughness: 1}),
+  water: new T.MeshStandardMaterial({color: 0x2c6474, roughness: .15, metalness: .2, transparent: true, opacity: .92}),
+  win: new T.MeshStandardMaterial({color: 0x1d1610, emissive: 0xffa94d, emissiveIntensity: 0}),
+  leaf: new T.MeshStandardMaterial({color: 0x2f5a2c, roughness: .9, flatShading: true}),
+  flame: new T.MeshBasicMaterial({color: 0xffb54a})
+};
+const add = (geo, m, x = 0, y = 0, z = 0, parent = S) => {
+  const o = new T.Mesh(geo, m); o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+};
+
+/* ---------- sky + stars ---------- */
+const skyU = {top: {value: new T.Color(0x2c3f7a)}, bot: {value: new T.Color(0xf3a46b)}};
+S.add(new T.Mesh(new T.SphereGeometry(600, 32, 16), new T.ShaderMaterial({
+  uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+  fragmentShader: 'uniform vec3 top;uniform vec3 bot;varying vec3 w;void main(){float h=normalize(w).y;gl_FragColor=vec4(mix(bot,top,smoothstep(-.02,.55,h)),1.);}'
+})));
+const sp = [];
+for (let i = 0; i < 900; i++) {
+  const a = rnd() * Math.PI * 2, y = .08 + rnd() * .92, r = Math.sqrt(1 - y * y);
+  sp.push(Math.cos(a) * r * 500, y * 500, Math.sin(a) * r * 500);
+}
+const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+const stars = new T.Points(sg, new T.PointsMaterial({color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false}));
+S.add(stars);
+
+/* ---------- lights ---------- */
+const hemi = new T.HemisphereLight(0xbfd8ff, 0x4a3a28, .5); S.add(hemi);
+const sun = new T.DirectionalLight(0xffb07a, 1.1);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200});
+sun.shadow.bias = -0.0005; S.add(sun); S.add(sun.target);
+
+/* ---------- land, moat, island ---------- */
+const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+const sideTop = (side, top) => [side, side, top, side, side, side];
+add(box(34, 2, 34), sideTop(mat.stoneDark, mat.grass), 0, -1, 0);
+[[0, -111.5, 400, 177], [0, 111.5, 400, 177], [-111.5, 0, 177, 46], [111.5, 0, 177, 46]]
+  .forEach(([x, z, w, d]) => add(box(w, 2, d), sideTop(mat.bank, mat.grass), x, -1, z));
+const water = add(new T.PlaneGeometry(60, 60), mat.water, 0, -0.75, 0);
+water.rotation.x = -Math.PI / 2; water.castShadow = false;
+const yard = add(new T.PlaneGeometry(26, 26), mat.dirt, 0, .02, 0); yard.rotation.x = -Math.PI / 2;
+add(box(2.8, .06, 3), mat.dirt, 0, .03, 15.5);
+add(box(4, .06, 37), mat.dirt, 0, .03, 41.5);
+
+/* ---------- merlons (instanced) ---------- */
+const merl = [];
+const pushMerlon = (x, y, z, ry) => merl.push(new T.Matrix4().compose(
+  new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(1, 1, 1)));
+
+function wall(x1, z1, x2, z2, h = 8, t = 1.6) {
+  const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), ry = -Math.atan2(dz, dx);
+  const w = add(box(L, h, t), mat.stone, (x1 + x2) / 2, h / 2, (z1 + z2) / 2); w.rotation.y = ry;
+  const ux = dx / L, uz = dz / L, nx = -uz * (t / 2 - .25), nz = ux * (t / 2 - .25);
+  const n = Math.floor(L / 1.3);
+  for (let i = 0; i < n; i++) {
+    const u = -L / 2 + (i + .5) * (L / n), cx = (x1 + x2) / 2 + ux * u, cz = (z1 + z2) / 2 + uz * u;
+    pushMerlon(cx + nx, h + .45, cz + nz, ry); pushMerlon(cx - nx, h + .45, cz - nz, ry);
+  }
+}
+
+const flags = [];
+function flag(x, y, z, phase) {
+  add(new T.CylinderGeometry(.06, .06, 2.6, 6), mat.iron, x, y + 1.3, z);
+  const g = new T.PlaneGeometry(1.9, 1.1, 14, 4); g.translate(.95, 0, 0);
+  const m = add(g, mat.flag, x + .03, y + 2, z); m.rotation.y = .5;
+  flags.push({g, o: g.attributes.position.array.slice(), phase});
+}
+
+function windows(x, z, r, h) {
+  [.38, .66].forEach((f, j) => {
+    for (let k = 0; k < 4; k++) {
+      const a = k / 4 * Math.PI * 2 + j * .78 + .4;
+      const w = add(box(.38, 1, .22), mat.win, x + Math.cos(a) * (r - .02), h * f, z + Math.sin(a) * (r - .02));
+      w.rotation.y = -a - Math.PI / 2; w.castShadow = false;
+    }
+  });
+}
+
+function tower(x, z, r, h, roof) {
+  add(new T.CylinderGeometry(r, r * 1.08, h, 20), mat.stone, x, h / 2, z);
+  add(new T.CylinderGeometry(r + .35, r, 1, 20), mat.stoneDark, x, h + .5, z);
+  windows(x, z, r, h);
+  if (roof) {
+    const rh = r * 2.6;
+    add(new T.ConeGeometry(r + .9, rh, 20), mat.roof, x, h + 1 + rh / 2, z);
+    flag(x, h + 1 + rh - .2, z, x + z);
+  } else {
+    const n = Math.round(2 * Math.PI * (r + .2) / 1.15);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2;
+      pushMerlon(x + Math.cos(a) * (r + .15), h + 1.45, z + Math.sin(a) * (r + .15), -a - Math.PI / 2);
+    }
+  }
+}
+
+/* ---------- curtain walls & towers ---------- */
+const E = 14;
+wall(-E, -E, E, -E); wall(-E, -E, -E, E); wall(E, -E, E, E);
+wall(-E, E, -5, E); wall(5, E, E, E);
+[[-E, -E], [E, -E], [-E, E], [E, E]].forEach(([x, z]) => tower(x, z, 2.7, 13, true));
+
+/* gatehouse */
+tower(-3.2, E, 1.8, 11, false); tower(3.2, E, 1.8, 11, false);
+add(box(4.6, 4, 2.4), mat.stone, 0, 7, E);
+for (let i = 0; i < 4; i++) pushMerlon(-1.7 + i * 1.13, 9.45, E + .95, 0);
+const port = new T.Group(); S.add(port);
+for (let i = 0; i < 6; i++) add(box(.12, 5, .12), mat.iron, -1.25 + i * .5, 2.5, E + .6, port);
+for (let j = 0; j < 5; j++) add(box(2.8, .12, .12), mat.iron, 0, .6 + j * 1.05, E + .6, port);
+add(box(2.8, 5, .1), new T.MeshStandardMaterial({color: 0x120d09}), 0, 2.5, E - .4);
+
+/* drawbridge */
+const pivot = new T.Group(); pivot.position.set(0, .05, 17); S.add(pivot);
+add(box(2.8, .28, 6.3), mat.wood, 0, .14, 3.15, pivot);
+for (let i = 0; i < 7; i++) add(box(2.9, .06, .1), mat.iron, 0, .3, .5 + i * .9, pivot);
+
+/* torches */
+const torches = [];
+[-1.75, 1.75].forEach(x => {
+  add(box(.15, .7, .15), mat.wood, x, 3.6, E + 1.3);
+  const f = add(new T.SphereGeometry(.2, 10, 8), mat.flame, x, 4.05, E + 1.3); f.castShadow = false;
+  const l = new T.PointLight(0xff9a3c, 0, 16, 2); l.position.set(x, 4.3, E + 1.8); S.add(l);
+  torches.push({l, f});
+});
+
+/* keep */
+add(box(11, 14, 8), mat.stone, -1, 7, -5);
+add(box(11.6, 1, 8.6), mat.stoneDark, -1, 14.5, -5);
+for (let i = 0; i < 9; i++) { pushMerlon(-6.4 + i * 1.35, 15.45, -.9, 0); pushMerlon(-6.4 + i * 1.35, 15.45, -9.1, 0); }
+for (let i = 0; i < 6; i++) { pushMerlon(-6.5, 15.45, -8.4 + i * 1.35, Math.PI / 2); pushMerlon(4.5, 15.45, -8.4 + i * 1.35, Math.PI / 2); }
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+  const w = add(box(.6, 1.3, .2), mat.win, -4.6 + c * 2.4, 3.5 + r * 3.6, -.95); w.castShadow = false;
+}
+add(box(1.8, 3, .3), mat.wood, -1, 1.5, -.9);
+tower(4.2, -7.5, 2.3, 23, true);
+tower(-6.2, -8.6, 1.6, 18, true);
+
+/* outbuildings in the yard */
+[[-9, 8, 5, 3.5], [9, 6, 4, 4]].forEach(([x, z, w, d]) => {
+  add(box(w, 2.6, d), mat.stoneDark, x, 1.3, z);
+  const rf = add(new T.CylinderGeometry(0, d * .72, 1.8, 4, 1), mat.wood, x, 3.5, z);
+  rf.rotation.y = Math.PI / 4; rf.scale.set(w / d, 1, 1);
+});
+
+const mg = new T.InstancedMesh(box(.72, .9, .5), mat.stone, merl.length);
+merl.forEach((m, i) => mg.setMatrixAt(i, m)); mg.castShadow = mg.receiveShadow = true; S.add(mg);
+
+/* ---------- trees ---------- */
+const coneG = new T.ConeGeometry(1, 1, 7), trunkG = new T.CylinderGeometry(.18, .25, 1, 6);
+for (let i = 0; i < 160; i++) {
+  const a = rnd() * Math.PI * 2, d = 30 + rnd() * 120, x = Math.cos(a) * d, z = Math.sin(a) * d;
+  if (z > 20 && Math.abs(x) < 7) continue;
+  const s = .8 + rnd() * .9;
+  const tk = add(trunkG, mat.wood, x, .5 * s, z); tk.scale.setScalar(s);
+  const c1 = add(coneG, mat.leaf, x, (1 + 1.8) * s, z); c1.scale.set(2 * s, 3.6 * s, 2 * s);
+  const c2 = add(coneG, mat.leaf, x, (1 + 3.4) * s, z); c2.scale.set(1.4 * s, 2.6 * s, 1.4 * s);
+}
+
+/* ---------- time of day ---------- */
+const P = {
+  day:   {top: 0x3f7fd0, bot: 0xcfe6f5, fog: 0xcfe0ea, sun: 0xfff1d6, si: 1.7, pos: [35, 55, 25], hemi: .75, win: 0, torch: 0, stars: 0, exp: 1.0},
+  dusk:  {top: 0x2c3f7a, bot: 0xf3a46b, fog: 0xd99178, sun: 0xffae78, si: 1.2, pos: [-55, 14, 30], hemi: .45, win: .9, torch: .7, stars: .15, exp: 1.05},
+  night: {top: 0x03081a, bot: 0x18284a, fog: 0x101a30, sun: 0x8fa6ff, si: .35, pos: [-25, 45, -35], hemi: .16, win: 2.2, torch: 1.4, stars: 1, exp: 1.15}
+};
+const cur = {top: new T.Color(), bot: new T.Color(), fog: new T.Color(), sun: new T.Color(), si: 1, pos: new T.Vector3(), hemi: .5, win: 0, torch: 0, stars: 0, exp: 1};
+let tgt = P.dusk;
+const snap = p => { cur.top.set(p.top); cur.bot.set(p.bot); cur.fog.set(p.fog); cur.sun.set(p.sun); cur.pos.set(...p.pos);
+  Object.assign(cur, {si: p.si, hemi: p.hemi, win: p.win, torch: p.torch, stars: p.stars, exp: p.exp}); };
+snap(tgt);
+const tc = new T.Color(), tv = new T.Vector3();
+function stepTime(k) {
+  cur.top.lerp(tc.set(tgt.top), k); cur.bot.lerp(tc.set(tgt.bot), k); cur.fog.lerp(tc.set(tgt.fog), k);
+  cur.sun.lerp(tc.set(tgt.sun), k); cur.pos.lerp(tv.set(...tgt.pos), k);
+  for (const n of ['si', 'hemi', 'win', 'torch', 'stars', 'exp']) cur[n] += (tgt[n] - cur[n]) * k;
+  skyU.top.value.copy(cur.top); skyU.bot.value.copy(cur.bot); S.fog.color.copy(cur.fog);
+  sun.color.copy(cur.sun); sun.intensity = cur.si; sun.position.copy(cur.pos); hemi.intensity = cur.hemi;
+  mat.win.emissiveIntensity = cur.win; stars.material.opacity = cur.stars; R.toneMappingExposure = cur.exp;
+}
+
+/* ---------- camera orbit ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const orb = {th: .62, ph: 1.12, r: 78, tgt: new T.Vector3(0, 6, 0)};
+let spin = !reduce, last = null;
+const ptrs = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cv.classList.add('drag'); setSpin(false); });
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 1) { orb.th -= (e.clientX - px) * .006; orb.ph -= (e.clientY - py) * .005; }
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) orb.r *= pinch / d; pinch = d;
+  }
+  clampOrb();
+});
+const up = e => { ptrs.delete(e.pointerId); pinch = 0; if (!ptrs.size) cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); orb.r *= Math.exp(e.deltaY * .0012); clampOrb(); }, {passive: false});
+function clampOrb() { orb.ph = Math.min(1.45, Math.max(.22, orb.ph)); orb.r = Math.min(160, Math.max(24, orb.r)); }
+
+/* ---------- controls ---------- */
+const tBtns = ['day', 'dusk', 'night'].map(n => document.getElementById('t-' + n));
+tBtns.forEach(b => b.addEventListener('click', () => {
+  tgt = P[b.id.slice(2)]; tBtns.forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (reduce) snap(tgt);
+}));
+let bridgeUp = false;
+const bb = document.getElementById('bridge');
+bb.addEventListener('click', () => { bridgeUp = !bridgeUp; bb.setAttribute('aria-pressed', bridgeUp); bb.textContent = bridgeUp ? 'Lower bridge' : 'Raise bridge'; });
+const sb = document.getElementById('spin');
+function setSpin(v) { spin = v; sb.setAttribute('aria-pressed', v); }
+setSpin(spin);
+sb.addEventListener('click', () => setSpin(!spin));
+
+/* ---------- resize + loop ---------- */
+function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h;
+  cam.fov = w < 600 ? 58 : 45; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(document.body); size();
+
+let bridgeA = 0, portY = 0;
+function frame(now) {
+  const t = now / 1000, dt = last ? Math.min(.05, t - last) : 0; last = t;
+  if (spin) orb.th += dt * .12;
+  stepTime(reduce ? 1 : Math.min(1, dt * 2.2));
+  const bt = bridgeUp ? -1.32 : 0; bridgeA += (bt - bridgeA) * Math.min(1, dt * 1.6); pivot.rotation.x = bridgeA;
+  portY += ((bridgeUp ? 0 : 4.2) - portY) * Math.min(1, dt * 1.4); port.position.y = portY;
+  for (const f of flags) {
+    const p = f.g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { const x = f.o[i]; p[i + 2] = Math.sin(x * 3.2 - t * 5 + f.phase) * .16 * x; p[i + 1] = f.o[i + 1] - x * .04; }
+    f.g.attributes.position.needsUpdate = true; f.g.computeVertexNormals();
+  }
+  torches.forEach((o, i) => { const fl = 1 + Math.sin(t * 13 + i * 2) * .12 + Math.sin(t * 29 + i) * .08;
+    o.l.intensity = cur.torch * 2.2 * fl; o.f.scale.setScalar(.6 + cur.torch * .4 * fl); });
+  water.position.y = -.75 + Math.sin(t * .8) * .03;
+  const sp_ = Math.sin(orb.ph);
+  cam.position.set(orb.tgt.x + orb.r * sp_ * Math.sin(orb.th), orb.tgt.y + orb.r * Math.cos(orb.ph), orb.tgt.z + orb.r * sp_ * Math.cos(orb.th));
+  cam.lookAt(orb.tgt);
+  R.render(S, cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

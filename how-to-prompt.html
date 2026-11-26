@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to prompt Claude: cheat sheet</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#FBF7F0;color:#1F2A44}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:#C2612A;margin:32px 0 10px}
+p{margin:0 0 8px}
+.muted{color:#4A5568}
+.card{display:block;background:#fff;border:2px solid #E3D8C6;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.k{font-weight:700}
+.tag{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#C2612A;margin:0}
+.prompt{margin:6px 0 12px}
+.pre{white-space:pre-line}
+.tip{background:#FBE3D6;border-radius:10px;padding:8px 12px;margin:8px 0 0}
+.tip b{color:#C2612A}
+summary{cursor:pointer;font-weight:700;color:#C2612A}
+details[open] summary{margin-bottom:8px}
+button{font:600 15px system-ui,sans-serif;color:#FBF7F0;background:#1F2A44;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+ol,ul{margin:0;padding-left:22px}
+li{margin-bottom:6px}
+a{color:#C2612A}
+.foot{margin-top:32px;font-size:15px;color:#4A5568}
+</style>
+</head>
+<body>
+<main>
+<h1>How to prompt Claude</h1>
+<p class="muted">Your one-page cheat sheet. Tell Claude more, and it guesses less.</p>
+
+<h2>Before you hit Enter: five parts</h2>
+<div class="card">
+<p><span class="k">1 · Goal.</span> What you want, and who it’s for.</p>
+<p class="muted">“A reply to a client about a delayed withdrawal.”</p>
+<p class="tip"><b>Anthropic’s tip:</b> say why, not just what. “Keep it short: she reads it on her phone.”</p>
+</div>
+<div class="card">
+<p><span class="k">2 · Data.</span> The real facts, files or numbers.</p>
+<p class="muted">“Ms Tan, USD 5,000, requested on 17 November.”</p>
+<p class="tip"><b>Anthropic’s tip:</b> long document? Paste it first and put your question last. In Anthropic’s tests that was up to 30% better on complex inputs.</p>
+</div>
+<div class="card">
+<p><span class="k">3 · Rules.</span> What it must never do.</p>
+<p class="muted">“Don’t invent dates. Flag anything that’s missing.”</p>
+<p class="tip"><b>Anthropic’s tip:</b> let it say “I don’t know”. Anthropic says this can drastically reduce made-up answers.</p>
+</div>
+<div class="card">
+<p><span class="k">4 · Format.</span> Length, structure and tone. Don’t make it guess.</p>
+<p class="muted">“Under 130 words. Put the next step in bold.”</p>
+<p class="tip"><b>Anthropic’s tip:</b> show 3–5 examples of what good looks like.</p>
+</div>
+<div class="card">
+<p><span class="k">5 · Check.</span> Ask it to show its doubts.</p>
+<p class="muted">“List anything you assumed.”</p>
+<p class="tip"><b>Anthropic’s tip:</b> ask it to back each claim with a quote from your file.</p>
+</div>
+<p class="muted">Not every prompt needs all five. The more it matters, the more you write.</p>
+
+<h2>Copy this template</h2>
+<div class="card">
+<p class="prompt pre" id="t1">Goal: [what you want, and who it’s for]
+Data (use only this): [paste the facts or the file]
+Rules: Don’t invent anything. If something is missing, say so.
+Format: [length, structure, tone]
+Check: After your answer, list anything you assumed.</p>
+<button type="button" data-copy="t1">Copy</button>
+</div>
+<details class="card">
+<summary>See a full example: the client email from the talk</summary>
+<p class="prompt" id="t2">Write a reply to a client about a delayed withdrawal. Goal: explain the delay clearly and tell her the one thing she needs to do. Facts (use only these): the client, Ms Tan, requested a USD 5,000 withdrawal on 17 November; it is on hold because the name on her bank account doesn’t match the name on her trading account; she needs to upload a bank statement showing her full name in the client portal; once we receive it, operations reviews it within 1 business day. Rules: don’t invent any other reasons, timelines, fees or policies; no promises about exact payment dates; be polite and take ownership; no internal jargon. Format: email under 130 words, with a clear subject line and the next step in bold. Check: after the email, list anything you assumed or weren’t sure about.</p>
+<button type="button" data-copy="t2">Copy</button>
+<p class="muted" style="margin-top:8px">Fictional client.</p>
+</details>
+
+<h2>Projects: stop re-explaining yourself</h2>
+<div class="card">
+<ol>
+<li>In the left sidebar, click <b>Projects</b>, then <b>New project</b>. Name it after one job, like “Client replies”.</li>
+<li>Add your files: the FAQ, the fee schedule, templates and 3–5 of your best past replies. Clear file names help Claude find the right one.</li>
+<li>Write your <b>Instructions</b> once, like a prompt: who it writes as, the tone, the format, and “use only these files; if something’s missing, say so.”</li>
+<li>Start every related chat inside the project. Your prompt can now be one line.</li>
+</ol>
+</div>
+<div class="card">
+<p class="tag">Starter instructions</p>
+<p class="prompt" id="t3">You write replies for our client services team. Plain, polite English, under 130 words. Use only the files in this project. If the answer isn’t there, say so and tell me what’s missing. Never invent fees, dates or promises. Put the client’s next step in bold. After the reply, list anything you assumed.</p>
+<button type="button" data-copy="t3">Copy</button>
+</div>
+<div class="card">
+<p class="tag">Good to know</p>
+<ul>
+<li>Claude can’t see a project’s name or description, so put your rules in Instructions.</li>
+<li>Chats in a project don’t see each other. When Claude writes something great, save it to the project files.</li>
+<li>Project files are cached, so reusing them uses less of your usage limit.</li>
+<li>Paid plans search big file libraries automatically, for up to 10× more capacity. The free plan allows up to 5 projects.</li>
+<li>On Team and Enterprise plans, you can share a project with colleagues.</li>
+</ul>
+<p class="muted" style="margin-top:8px">Sources: Claude Help Center, <a href="https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects">creating and managing projects</a>, <a href="https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects">RAG for projects</a>, <a href="https://support.claude.com/en/articles/9797557-usage-limit-best-practices">usage limit best practices</a> and <a href="https://support.claude.com/en/articles/9519189-manage-project-visibility-and-sharing">project sharing</a>.</p>
+</div>
+
+<h2>Ground rules</h2>
+<div class="card">
+<ul>
+<li>Client data goes only into tools the company has approved. If you’re unsure, ask before you paste.</li>
+<li>You own what you send: check names, facts and numbers.</li>
+<li>Long chats use more of your usage limit. Put the full prompt in your first message, refine in the same chat, and start a new chat for a new task.</li>
+</ul>
+</div>
+
+<h2>Keep learning</h2>
+<div class="card">
+<p>AI changes every week. Try one new thing each week, and share what works with your team.</p>
+<p class="muted">Read more: <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Anthropic’s prompting guide</a> · <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">reducing made-up answers</a> · <a href="https://support.claude.com/en/articles/9517075-what-are-projects">what are Projects?</a></p>
+</div>
+
+<p class="foot">See the castle test and the other demos: <a href="./">all prompt demos</a></p>
+</main>
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = document.getElementById(b.dataset.copy).textContent;
+    navigator.clipboard.writeText(text).then(
+      function () { b.textContent = 'Copied'; },
+      function () { b.textContent = 'Select the text to copy'; }
+    );
+    setTimeout(function () { b.textContent = 'Copy'; }, 1800);
+  });
+});
+</script>
+</body>
+</html>

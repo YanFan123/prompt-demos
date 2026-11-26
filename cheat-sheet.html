@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude cheat sheet</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#FBF7F0;color:#1F2A44}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:#C2612A;margin:32px 0 10px}
+p{margin:0 0 8px}
+.muted{color:#4A5568}
+.card{background:#fff;border:2px solid #E3D8C6;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.big{font-size:22px;font-weight:700}
+.k{font-weight:700}
+.tag{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#C2612A;margin:0}
+.prompt{margin:6px 0 12px}
+button{font:600 15px system-ui,sans-serif;color:#FBF7F0;background:#1F2A44;border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+ol,ul{margin:0;padding-left:22px}
+li{margin-bottom:6px}
+a{color:#C2612A}
+.foot{margin-top:32px;font-size:15px;color:#4A5568}
+</style>
+</head>
+<body>
+<main>
+<h1>Claude in 10 Minutes</h1>
+<p class="muted">Your one-page cheat sheet. Bookmark it for Monday.</p>
+
+<h2>The one rule</h2>
+<div class="card">
+<p class="big">What you get = what you give.</p>
+<p class="muted">The test: show your prompt to a colleague with little context. If they’d be confused, Claude will be too. (Adapted from Anthropic’s prompting guide.)</p>
+</div>
+
+<h2>Prompting in 3 moves</h2>
+<div class="card">
+<p><span class="k">1 · Context.</span> Who it’s for, and why it matters.</p>
+<p class="muted">“I’m an account manager. Mr Lee, a new client, met us on Tuesday about a corporate account. Pricing isn’t agreed yet.”</p>
+</div>
+<div class="card">
+<p><span class="k">2 · Task.</span> Exactly what you need done.</p>
+<p class="muted">“Write a follow-up email that thanks him and offers a 20-minute call next week.”</p>
+</div>
+<div class="card">
+<p><span class="k">3 · Format.</span> What good looks like: length, structure, tone.</p>
+<p class="muted">“Under 120 words, warm but professional, with the next step in bold.”</p>
+</div>
+<p class="muted">Before: “Write a follow-up email to a client.” After: all three moves in one prompt. (Fictional client.)</p>
+
+<h2>Projects: stop re-explaining yourself</h2>
+<div class="card">
+<ol>
+<li>In Claude, create a new <b>Project</b>.</li>
+<li>Add your files (product sheets, the price list, a great past proposal) and write your instructions once: “Write like our team. Never invent figures.”</li>
+<li>Start related chats inside the project. Each one begins with your files and instructions, so your prompt can be one line.</li>
+</ol>
+</div>
+
+<h2>Three prompts to copy</h2>
+<div class="card">
+<p class="tag">Notes → actions</p>
+<p class="prompt" id="p1">Here are my meeting notes: [paste]. List the action items with owners and deadlines, then draft a short follow-up email.</p>
+<button type="button" data-copy="p1">Copy</button>
+</div>
+<div class="card">
+<p class="tag">Let it interview you</p>
+<p class="prompt" id="p2">I need to write [a client proposal]. Before you start, ask me 3 questions so you get it right.</p>
+<button type="button" data-copy="p2">Copy</button>
+</div>
+<div class="card">
+<p class="tag">Polish before you send</p>
+<p class="prompt" id="p3">Make this email clear and friendly, under 120 words, with the next step in bold. Don’t add any facts I didn’t give you: [paste]</p>
+<button type="button" data-copy="p3">Copy</button>
+</div>
+
+<h2>Ground rules</h2>
+<div class="card">
+<ul>
+<li>Client data goes only into approved tools.</li>
+<li>You’re the editor: check names, facts and numbers before anything reaches a client.</li>
+</ul>
+</div>
+
+<p class="foot">See the castle vs kingdom experiment, and the other demos: <a href="./">all prompt demos</a></p>
+</main>
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = document.getElementById(b.dataset.copy).textContent;
+    navigator.clipboard.writeText(text).then(
+      function () { b.textContent = 'Copied'; },
+      function () { b.textContent = 'Select the text to copy'; }
+    );
+    setTimeout(function () { b.textContent = 'Copy'; }, 1800);
+  });
+});
+</script>
+</body>
+</html>

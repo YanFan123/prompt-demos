@@ -30,7 +30,7 @@ a{color:#C2612A}
 <body>
 <main>
 <h1>How to prompt Claude</h1>
-<p class="muted">Your one-page cheat sheet. Tell Claude more, and it guesses less.</p>
+<p class="muted">Your one-page cheat sheet. A good prompt gets you the result. It doesn’t have to be long.</p>
 
 <h2>Before you hit Enter: five parts</h2>
 <div class="card">
@@ -58,7 +58,13 @@ a{color:#C2612A}
 <p class="muted">“List anything you assumed.”</p>
 <p class="tip"><b>Anthropic’s tip:</b> ask it to back each claim with a quote from your file.</p>
 </div>
-<p class="muted">Not every prompt needs all five. The more it matters, the more you write.</p>
+<div class="card" style="background:#FBE3D6;border-color:#C2612A">
+<p class="tag">Bonus · my favourite</p>
+<p><span class="k">6 · Back and forth.</span> Let Claude ask you questions before it starts.</p>
+<p class="muted">“Before you start, ask me any questions you need.”</p>
+<p class="muted" style="margin-top:6px">Anthropic found chats with back-and-forth showed about twice as many good habits (<a href="https://academy.claude.com/tutorials/the-ai-fluency-index">AI Fluency Index</a>, Feb 2026).</p>
+</div>
+<p class="muted">A good prompt gets you the result. It doesn’t have to be long.</p>
 
 <h2>Copy this template</h2>
 <div class="card">
@@ -66,14 +72,21 @@ a{color:#C2612A}
 Data (use only this): [paste the facts or the file]
 Rules: Don’t invent anything. If something is missing, say so.
 Format: [length, structure, tone]
-Check: After your answer, list anything you assumed.</p>
+Check: After your answer, list anything you assumed.
+Before you start, ask me any questions you need.</p>
 <button type="button" data-copy="t1">Copy</button>
 </div>
-<details class="card">
-<summary>See a full example: the client email from the talk</summary>
-<p class="prompt" id="t2">Write a reply to a client about a delayed withdrawal. Goal: explain the delay clearly and tell her the one thing she needs to do. Facts (use only these): the client, Ms Tan, requested a USD 5,000 withdrawal on 17 November; it is on hold because the name on her bank account doesn’t match the name on her trading account; she needs to upload a bank statement showing her full name in the client portal; once we receive it, operations reviews it within 1 business day. Rules: don’t invent any other reasons, timelines, fees or policies; no promises about exact payment dates; be polite and take ownership; no internal jargon. Format: email under 130 words, with a clear subject line and the next step in bold. Check: after the email, list anything you assumed or weren’t sure about.</p>
+<div class="card">
+<p class="tag">A short example from the talk (52 words)</p>
+<p class="prompt" id="t2">Write a reply to Ms Tan, a client asking why her withdrawal is late. Facts: USD 5,000, requested on 17 Nov, on hold because her bank account name doesn’t match. Don’t invent dates or fees. No promises. Under 120 words, friendly, next step in bold. After the email, list anything you assumed.</p>
 <button type="button" data-copy="t2">Copy</button>
-<p class="muted" style="margin-top:8px">Fictional client.</p>
+<p class="muted" style="margin-top:8px">Goal, data, rules, format, check. Fictional client.</p>
+</div>
+<details class="card">
+<summary>See the chart prompt from the talk</summary>
+<p class="prompt" id="t5">Make a line chart as an HTML artifact. Data (fictional, use only these numbers): new client accounts per month, January to December 2026, for three offices. Singapore: 120, 135, 128, 160, 172, 190, 185, 201, 214, 230, 226, 248. Taipei: 80, 95, 110, 105, 130, 150, 148, 162, 171, 180, 195, 210. Hong Kong: 60, 72, 70, 88, 95, 90, 104, 118, 115, 129, 140, 152. Labels: title “New client accounts by office, 2026”; x-axis “Month” with Jan to Dec; y-axis “New accounts” starting at 0; a dot on every data point with a small value label; a legend; the full-year total for each office at the end of its line. Colours: Singapore navy, Taipei orange, Hong Kong teal. Interface: clean white background, the Inter font, light gridlines only, no 3D, no gradients, plus a one-line takeaway under the title. Check: after the chart, tell me anything you assumed.</p>
+<button type="button" data-copy="t5">Copy</button>
+<p class="muted" style="margin-top:8px">With just “Make a chart:” and the numbers, Claude labelled the lines Series A, B and C.</p>
 </details>
 <details class="card">
 <summary>See the castle prompt from the talk (186 words)</summary>
